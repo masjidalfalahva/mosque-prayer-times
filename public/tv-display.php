@@ -193,7 +193,7 @@ function mapt_display_prayer_tv() {
 
 					<div class="mapt-tv-jummah">
 
-						<h2>Jumu'ah</h2>
+						<h2>JUMU'AH IQAMAH TIMINGS</h2>
 
 						<p>
 							<?php echo esc_html( $jummah_schedule['jummah1'] ); ?>
