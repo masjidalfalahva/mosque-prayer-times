@@ -208,7 +208,7 @@ foreach ( $prayers as $schedule ) {
     <div style="margin-top:30px;">
 
         <h3 style="text-align:center;color:#C8A646;">
-            JUMU'AH
+            JUMU'AH Iqamah Timings
         </h3>
 
         <p
