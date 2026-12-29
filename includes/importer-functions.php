@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @return array
  */
-function mapt_parse_prayer_rows( $rows ) {
+function mapt_parse_prayer_rows( $rows, $year = 2026 ) {
 
 	$records = array();
 
@@ -79,15 +79,20 @@ function mapt_parse_prayer_rows( $rows ) {
 
 		$month_number = $months[ $month_text ];
 
-		if ( ! checkdate( $month_number, $day_number, 2026 ) ) {
+		if ( ! checkdate( $month_number, $day_number, $year ) ) {
 			continue;
 		}
 
 		$prayer_date = sprintf(
-			'2026-%02d-%02d',
+			'%04d-%02d-%02d',
+			$year,
 			$month_number,
 			$day_number
 		);
+
+		if ( strcasecmp( gmdate( 'D', strtotime( $prayer_date . ' UTC' ) ), $weekday ) !== 0 ) {
+			continue;
+		}
 
 		$fajr_adhan    = mapt_normalize_prayer_time( $row[3] );
 		$fajr_iqamah   = mapt_normalize_prayer_time( $row[4] );
@@ -299,7 +304,7 @@ function mapt_save_prayer_records( $records ) {
  *
  * @return array
  */
-function mapt_parse_jummah_schedules( $rows ) {
+function mapt_parse_jummah_schedules( $rows, $year = 2026 ) {
 
 	$lines = array();
 
@@ -349,7 +354,7 @@ function mapt_parse_jummah_schedules( $rows ) {
 		$pattern =
 			'/Prayer\s*Schedule[\s,]*' .
 			preg_quote( $month_name, '/' ) .
-			'[\s,]*2026(.*?)(?=DAY\s+)/i';
+			'[\s,]*' . intval( $year ) . '(.*?)(?=DAY\s+)/i';
 
 		if ( ! preg_match( $pattern, $document_text, $heading_match ) ) {
 			continue;
@@ -363,13 +368,13 @@ function mapt_parse_jummah_schedules( $rows ) {
 		if ( 3 === $month_number ) {
 
 			$march_pattern =
-				'/Friday\s+Jama[\'’]?ts?\s*' .
-				'\(\s*(\d{1,2})\s*Mar\s*\)\s*:\s*' .
+				'/Friday\s+(?:Jama[\'’]?ts?|Iqamah(?:\s+Timings)?)\s*' .
+				'\(\s*(\d{1,2})(?:\s*&\s*\d{1,2})?\s*Mar\s*\)\s*:\s*' .
 				'(\d{1,2}:\d{2})\s*,\s*' .
 				'(\d{1,2}:\d{2})\s*,\s*' .
 				'(\d{1,2}:\d{2})' .
 				'.*?' .
-				'Friday\s+Jama[\'’]?ts?\s*' .
+				'Friday\s+(?:Jama[\'’]?ts?|Iqamah(?:\s+Timings)?)\s*' .
 				'\(\s*From\s+(\d{1,2})\s*Mar\s*\)\s*:\s*' .
 				'(\d{1,2}:\d{2})\s*,\s*' .
 				'(\d{1,2}:\d{2})\s*,\s*' .
@@ -379,7 +384,7 @@ function mapt_parse_jummah_schedules( $rows ) {
 
 				$schedules[] = array(
 					'month'     => 3,
-					'start_day' => intval( $march_match[1] ),
+					'start_day' => 1,
 					'jummah1'   => mapt_normalize_jummah_time( $march_match[2] ),
 					'jummah2'   => mapt_normalize_jummah_time( $march_match[3] ),
 					'jummah3'   => mapt_normalize_jummah_time( $march_match[4] ),
@@ -398,7 +403,7 @@ function mapt_parse_jummah_schedules( $rows ) {
 		}
 
 		$normal_pattern =
-			'/Friday\s+Jama[\'’]?ts?\s*:\s*' .
+			'/Friday\s+(?:Jama[\'’]?ts?|Iqamah(?:\s+Timings)?)\s*:\s*' .
 			'(\d{1,2}:\d{2})\s*,\s*' .
 			'(\d{1,2}:\d{2})\s*,\s*' .
 			'(\d{1,2}:\d{2})/i';
@@ -443,7 +448,7 @@ function mapt_normalize_jummah_time( $time ) {
  *
  * @return array
  */
-function mapt_save_jummah_schedules( $schedules ) {
+function mapt_save_jummah_schedules( $schedules, $year = 2026 ) {
 
 	global $wpdb;
 
@@ -477,7 +482,8 @@ function mapt_save_jummah_schedules( $schedules ) {
 		$start_day = intval( $schedule['start_day'] );
 
 		$start_date = sprintf(
-			'2026-%02d-%02d',
+			'%04d-%02d-%02d',
+			$year,
 			$month,
 			$start_day
 		);
@@ -485,7 +491,7 @@ function mapt_save_jummah_schedules( $schedules ) {
 		$end_day = cal_days_in_month(
 			CAL_GREGORIAN,
 			$month,
-			2026
+			$year
 		);
 
 		if (
@@ -498,7 +504,8 @@ function mapt_save_jummah_schedules( $schedules ) {
 		}
 
 		$end_date = sprintf(
-			'2026-%02d-%02d',
+			'%04d-%02d-%02d',
+			$year,
 			$month,
 			$end_day
 		);
