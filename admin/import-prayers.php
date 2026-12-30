@@ -45,3 +45,35 @@ function mapt_import_page() {
                     if ( false === $wpdb->query( 'START TRANSACTION' ) ) {
                         $error = 'Could not start database transaction. Nothing saved.';
                     } else {
+                        $daily = mapt_save_prayer_records( $records );
+                        $jummah = $daily['errors'] ? array( 'errors' => 1 ) : mapt_save_jummah_schedules( $schedules, $year );
+                        if ( $daily['errors'] || $jummah['errors'] || false === $wpdb->query( 'COMMIT' ) ) {
+                            $wpdb->query( 'ROLLBACK' );
+                            $error = 'Database import failed. Rollback requested. Check the database before retrying.';
+                        } else {
+                            $message = sprintf( 'Import complete for %d! %d daily records recognized. Added: %d. Updated: %d. Jumu\'ah schedules: %d. Fridays covered: %d. Errors: 0.', $year, count( $records ), $daily['added'], $daily['updated'], count( $schedules ), count( $fridays ) );
+                        }
+                    }
+                }
+            }
+        }
+    }
+    ?>
+    <div class="wrap">
+        <h1>Import Prayer Schedule</h1>
+        <p>Upload the annual Masjid Al-Falah prayer schedule in .docx format.</p>
+        <?php if ( $message ) : ?><div class="notice notice-success"><p><?php echo esc_html( $message ); ?></p></div><?php endif; ?>
+        <?php if ( $error ) : ?><div class="notice notice-error"><p><?php echo esc_html( $error ); ?></p></div><?php endif; ?>
+        <div class="card" style="max-width:700px;padding:24px;margin-top:20px;">
+        <h2>Upload Word Schedule</h2>
+        <form method="post" enctype="multipart/form-data">
+            <?php wp_nonce_field( 'mapt_import_schedule_action', 'mapt_import_schedule_nonce' ); ?>
+            <table class="form-table">
+                <tr><th scope="row"><label for="mapt_year">Schedule Year</label></th><td><input type="number" id="mapt_year" name="mapt_year" min="2000" max="2100" step="1" value="<?php echo esc_attr( $year ); ?>" required><p class="description">Choose the year printed on the document. Existing records for that year may be updated; other years are not changed.</p></td></tr>
+                <tr><th scope="row"><label for="mapt_schedule_file">Word document</label></th><td><input type="file" id="mapt_schedule_file" name="mapt_schedule_file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" required></td></tr>
+            </table>
+            <?php submit_button( 'Import Schedule', 'primary', 'mapt_import_submit' ); ?>
+        </form></div>
+    </div>
+    <?php
+}
